@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ja" data-color-scheme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1200, initial-scale=1.0" />
+    <title>OGP テンプレ（Frontend Tools / ai-image-prompt）</title>
+
+    <!-- ===================================================================
+      Frontend Tools — OGP（第2弾: AI画像プロンプト・ビルダー）
+      担当: Cody（制作部）/ 2026-07-06 作成
+      ベース: ogp.html（第1弾 image-compress 用）の複製。CSS(ogp.css)・背景(bg-desk.jpeg)・
+              JS は共有し、<body data-*> の文言だけ ai-image-prompt 用に差し替えた。
+
+      ■ 差替値（03_seo.md §4-2-1 準拠 / 過剰約束なし = 「近づける・組み立てる」の程度表現）
+          data-pill      … Frontend Tools（全ツール共通の画面ブランド pill・固定 / 第1弾と統一）
+          data-tool-name … AI画像プロンプト・ビルダー（H1 のツール名と一致）
+          data-tagline   … 自然な写真に近づけるプロンプトを質問で組み立てる
+
+      ※テンプレの流儀・寸法・パイプラインは generate.md 参照。
+        pill は brand pill（Frontend Tools）を固定運用＝第1弾 image-compress と同じ。
+    ==================================================================== -->
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap"
+    />
+
+    <link rel="stylesheet" href="../tokens.css" />
+    <link rel="stylesheet" href="ogp.css" />
+  </head>
+
+  <body
+    data-pill="Frontend Tools"
+    data-tool-name="AI画像プロンプト・ビルダー"
+    data-tagline="自然な写真に近づけるプロンプトを質問で組み立てる"
+  >
+    <div class="ogp" id="ogp-card">
+      <img class="ogp__bg" src="bg-desk.jpeg" alt="" />
+      <div class="ogp__overlay" aria-hidden="true"></div>
+
+      <div class="ogp__content">
+        <span class="ogp__pill" data-bind="pill">Frontend Tools</span>
+        <h1 class="ogp__title" data-bind="tool-name">AI画像プロンプト・ビルダー</h1>
+        <p class="ogp__tagline" data-bind="tagline">自然な写真に近づけるプロンプトを質問で組み立てる</p>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        var body = document.body;
+        var map = {
+          pill: body.dataset.pill,
+          "tool-name": body.dataset.toolName,
+          tagline: body.dataset.tagline,
+          owner: body.dataset.owner,
+        };
+        Object.keys(map).forEach(function (key) {
+          if (map[key] == null) return;
+          var el = document.querySelector('[data-bind="' + key + '"]');
+          if (el) el.textContent = map[key];
+        });
+      })();
+    </script>
+  </body>
+</html>
