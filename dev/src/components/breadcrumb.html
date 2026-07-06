@@ -1,0 +1,19 @@
+<!-- パンくず（全ページ共通 partial / 和文ラベル統一）
+     ・ツールページ: hash 引数 toolName="ツール名" を渡す → 制作者ポートフォリオ ＞ ツール一覧 ＞ ツール名
+     ・ポータルトップ: toolName なしで呼ぶ → 制作者ポートフォリオ ＞ ツール一覧（現在地）
+     ・表示ラベルは各ページの BreadcrumbList JSON-LD の name と一致させること（03_seo §5-3）。
+     ※ このコメント内に partial 呼び出しの実例（波括弧記法）を書かないこと。HTML コメント内でも
+       handlebars が展開し、自己参照で無限再帰（ビルド落ち）になる。 -->
+<nav class="c-breadcrumb" aria-label="パンくず">
+  <ol class="c-breadcrumb__list">
+    <li><a href="{{ site.home }}">制作者ポートフォリオ</a></li>
+    <li class="c-breadcrumb__sep" aria-hidden="true">›</li>
+    {{#if toolName}}
+    <li><a href="/tools/">ツール一覧</a></li>
+    <li class="c-breadcrumb__sep" aria-hidden="true">›</li>
+    <li><span aria-current="page">{{ toolName }}</span></li>
+    {{else}}
+    <li><span aria-current="page">ツール一覧</span></li>
+    {{/if}}
+  </ol>
+</nav>

@@ -1,0 +1,545 @@
+@use "../global" as *;
+
+// =====================================================================
+// Component: c-aip（AI画像プロンプト・ビルダー 本体 UI / MVP＝コア5問）
+//   器（c-tool-panel）の中に置く操作面。質問ステップ（左）＋ ライブプレビュー（右）。
+//   設計トークン（--tool-* / --field-*）に乗せ、独自色を作らない（design-concept §2-2）。
+//   命名はツール内に閉じる（c-aip-* / 第1弾 c-ic-* と同方針）。論理プロパティを使用。
+// =====================================================================
+
+.c-aip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+// 視覚的に隠して支援技術には残す（本コンポーネント内で完結 / グローバル汚染を避ける）。
+.c-aip .u-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+// ---- 2カラムレイアウト（md 以上 / SP は縦積み＝質問 → プレビュー） ----
+.c-aip__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
+
+  @include mq(md) {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    align-items: start;
+  }
+}
+
+// プレビュー列はスクロールに追従（md 以上 / 「答えるほど育つ」が常に見える §4-3）
+.c-aip__preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+
+  @include mq(md) {
+    position: sticky;
+    inset-block-start: calc(var(--header-height) + var(--space-4));
+  }
+}
+
+// ---- 質問ステップ ----
+.c-aip__questions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.c-aip-progress {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--color-text-muted);
+}
+
+// ---- 横向きステッパー（番号付き丸＋接続線 / 現在位置が右へ進む） ----
+//   構成: 各 li = 接続線（::before）＋ 番号丸（button.c-aip-stepper__dot）。
+//   番号主体（ステップ名は進捗行 .c-aip-progress に表示）。色はトークンのみ（独自色なし）。
+//   状態モデル（コヒーレント整理 / 2026-07-04）:
+//     過去（is-done）  = accent 塗り・番号を薄く（opacity）＝「もう通り過ぎた」
+//     現在（aria-current="step"）= accent 塗り・番号はっきり・リング（scale なし）
+//     未到達           = 淡色（field-bg + border + muted 番号）
+//   接続線: 静止時はソリッド（到達済み=accent / 未到達=muted）＝グラデは出さない。
+//     移動時のみ fill オーバーレイを scaleX(0→1)/origin:left で「出発番号→到着番号」へ染める（Q2 作り直し）。
+//   SP は横スクロール（丸が詰まる場合）。丸は最小 --touch-target-min 相当で潰れない。
+$aip-dot: 24px; // 丸の直径（⑩ステップを 375px 幅で重ねず収める / タップ標的 24px 下限＝ボタン自体が当たり判定）
+
+.c-aip-stepper__list {
+  display: flex;
+  align-items: center;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-1); // 現在丸のリング（box-shadow）がクリップされない逃げ
+  margin: 0;
+  overflow-x: auto;
+  list-style: none;
+}
+
+//   先頭は flex 0 0 auto で余分な伸びを殺す（① の右だけ隙間が空く非対称を解消）。
+//   2 個目以降は flex 1 1 auto で伸ばし、接続線（connector flex:1）が等間隔に広がる。
+.c-aip-stepper__item {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+
+  &:first-child {
+    flex: 0 0 auto;
+  }
+}
+
+// 接続線トラック（未到達 = muted ソリッド地）。fill を内包し overflow で切り抜く。
+//   丸に隙間なく連結して「連続した鎖」に見せる（margin 0）。丸の縁に接するよう
+//   両端を少し丸の下へ潜り込ませる（negative margin＝丸の border とツライチで繋がる）。
+.c-aip-stepper__connector {
+  position: relative;
+  z-index: var(--z-base); // 丸（後述 z-raised）より下に潜らせて縁で連結
+  flex: 1 1 var(--space-2); // 最低長をさらに詰めて⑩でも重なりを解消（余白は flex-grow で吸収）
+  block-size: var(--border-width-base); // すっきり細めの線
+  margin-inline: calc(var(--border-width-base) * -1);
+  overflow: hidden;
+  background-color: var(--color-border);
+}
+
+// accent オーバーレイ: 既定 scaleX(0)（未到達＝地の muted が見える）。
+//   is-reached で scaleX(1)＝到達済み accent ソリッド。class 変化時のみ transition で染まる。
+.c-aip-stepper__fill {
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-accent);
+  transition: transform var(--transition-slow);
+  transition-timing-function: ease; // 波及部の見え方確認用（linear→ease）
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.c-aip-stepper__item.is-reached .c-aip-stepper__fill {
+  transform: scaleX(1);
+}
+
+.c-aip-stepper__dot {
+  position: relative;
+  z-index: var(--z-raised); // 接続線の端を丸の下へ潜らせて連結（鎖に見せる）
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  inline-size: $aip-dot;
+  min-inline-size: $aip-dot; // SP で潰れない
+  block-size: $aip-dot;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  background-color: var(--field-bg);
+  border: var(--border-width-base) solid var(--color-border);
+  border-radius: var(--radius-pill);
+  transition:
+    color var(--transition-base),
+    background-color var(--transition-base),
+    border-color var(--transition-base);
+  transition-timing-function: ease; // 波及部（丸の色変化）の見え方確認用（linear→ease）
+
+  &:focus-visible {
+    outline: var(--focus-outline-width) solid var(--color-focus-outline);
+    outline-offset: var(--focus-outline-offset);
+  }
+
+  @include hover {
+    border-color: var(--color-accent);
+  }
+
+  // 過去・現在に共通: accent 塗り（進捗の跡）。
+  &.is-done,
+  &[aria-current="step"] {
+    color: var(--color-fixed-white);
+    background-color: var(--color-accent-fixed);
+    border-color: var(--color-accent-fixed);
+  }
+
+  // 過去（到達済み）: 番号を薄く＝「もう通り過ぎた」を示す（Q2）。
+  &.is-done .c-aip-stepper__num {
+    opacity: 0.55;
+  }
+
+  // 現在: 番号はっきり＋リング（focus 風の輪郭）で強調。拡大（scale）は廃止（端の見切れ回避）。
+  &[aria-current="step"] {
+    box-shadow:
+      0 0 0 var(--focus-outline-width) var(--color-bg-elevated),
+      0 0 0 calc(var(--focus-outline-width) * 2) var(--color-accent);
+  }
+}
+
+.c-aip-stepper__num {
+  font-size: var(--fs-xs); // 丸縮小に合わせ番号も一段小さく
+  font-weight: var(--fw-bold);
+  line-height: 1;
+}
+
+// reduced-motion: 接続線 fill の transition を切り、即座に最終状態にする（状態変化自体は残す）。
+@media (prefers-reduced-motion: reduce) {
+  .c-aip-stepper__fill {
+    transition: none;
+  }
+
+  .c-aip-stepper__dot {
+    transition: none;
+  }
+}
+
+.c-aip-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.c-aip-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.c-aip-fieldset__legend {
+  padding: 0;
+  margin-block-end: var(--space-2);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-bold);
+}
+
+.c-aip-fieldset__note {
+  font-size: var(--fs-xs);
+  line-height: var(--lh-base);
+  color: var(--color-text-muted);
+}
+
+// 選択肢（ピル型ラジオ。ネイティブ input は u-visually-hidden で隠し :checked を温存）
+.c-aip-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.c-aip-choice {
+  position: relative; // 隠しラジオ（absolute）の基準（フォーカスリング位置ずれ防止）
+  cursor: pointer;
+}
+
+.c-aip-choice__pill {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--touch-target-min);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-4);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-tight);
+  color: var(--color-text-base);
+  background-color: var(--field-bg);
+  border: var(--field-border);
+  border-radius: var(--radius-pill);
+  transition:
+    color var(--transition-base),
+    background-color var(--transition-base),
+    border-color var(--transition-base);
+}
+
+.c-aip-choice input:checked + .c-aip-choice__pill {
+  font-weight: var(--fw-bold);
+  color: var(--color-text-base);
+  background-color: var(--color-accent-bg);
+  border-color: var(--color-accent);
+}
+
+.c-aip-choice input:focus-visible + .c-aip-choice__pill {
+  outline: var(--focus-outline-width) solid var(--color-focus-outline);
+  outline-offset: var(--focus-outline-offset);
+}
+
+.c-aip-choice {
+  @include hover {
+    .c-aip-choice__pill {
+      border-color: var(--color-accent);
+    }
+  }
+}
+
+// 自由入力（16px 維持で iOS フォーカスズームを回避 = --field-min-size）
+.c-aip-fieldwrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.c-aip-fieldwrap__label {
+  font-size: var(--fs-base);
+  font-weight: var(--fw-bold);
+}
+
+.c-aip-fieldwrap__note {
+  font-size: var(--fs-xs);
+  color: var(--color-text-muted);
+}
+
+.c-aip-field {
+  inline-size: 100%;
+  padding: var(--space-3);
+  font-family: var(--font-body);
+  font-size: var(--field-min-size);
+  line-height: var(--lh-base);
+  color: var(--color-text-base);
+  resize: vertical;
+  background-color: var(--field-bg);
+  border: var(--field-border);
+  border-radius: var(--field-radius);
+
+  &:focus-visible {
+    outline: var(--focus-outline-width) solid var(--color-focus-outline);
+    outline-offset: var(--focus-outline-offset);
+  }
+}
+
+// 前へ/次へ ナビ
+.c-aip-nav {
+  display: flex;
+  gap: var(--space-3);
+  justify-content: space-between;
+  padding-block-start: var(--space-2);
+}
+
+// ---- ボタン（本体トーン準拠 / c-ic-btn と同思想・ツール内に閉じた命名） ----
+.c-aip-btn {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--touch-target-min);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-5);
+  font-family: var(--font-heading);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  line-height: 1;
+  color: var(--color-text-base);
+  cursor: pointer;
+  background-color: transparent;
+  border: var(--border-width-thin) solid transparent;
+  border-radius: var(--radius-sm);
+  transition:
+    color var(--transition-base),
+    background-color var(--transition-base),
+    border-color var(--transition-base),
+    opacity var(--transition-base);
+
+  &:focus-visible {
+    outline: var(--focus-outline-width) solid var(--color-focus-outline);
+    outline-offset: var(--focus-outline-offset);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  // display 指定（inline-flex）が [hidden] の UA display:none を上書きしてしまうため復元。
+  //   末尾ステップ（完成 step）で「次へ」を hidden にすると確実に消える（§ 修正1）。
+  &[hidden] {
+    display: none;
+  }
+}
+
+.c-aip-btn--primary {
+  color: var(--color-fixed-white);
+  background-color: var(--color-accent-fixed);
+
+  @include hover {
+    background-color: var(--color-accent-fixed-hover);
+  }
+}
+
+.c-aip-btn--outline {
+  color: var(--color-text-base);
+  border-color: var(--color-border-strong);
+
+  @include hover {
+    color: var(--color-accent);
+    border-color: var(--color-accent);
+  }
+}
+
+// ---- プレビュー（ライブ / 受け渡しUI） ----
+.c-aip-preview,
+.c-aip-negative {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.c-aip-preview__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.c-aip-preview__title {
+  font-size: var(--fs-base);
+  font-weight: var(--fw-bold);
+}
+
+// プロンプト表示欄: 長文が折り返し、はみ出さない（02_qa 6-4）
+.c-aip-preview__box {
+  min-block-size: 6em;
+  padding: var(--space-4);
+  font-family: var(--font-family-mono);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-base);
+  color: var(--color-text-base);
+  overflow-wrap: anywhere;
+  background-color: var(--color-bg-code);
+  border: var(--border-width-thin) solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.c-aip-preview__box--negative {
+  min-block-size: 4em;
+}
+
+.c-aip-preview__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+// アスペクト比コールアウト（⑨ 選択結果を目立たせる / 本文には非出力＝§8 維持・修正2）
+.c-aip-aspect-callout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+  padding-block: var(--space-3);
+  padding-inline: var(--space-4);
+  background-color: var(--color-accent-bg);
+  border: var(--border-width-thin) solid var(--color-accent);
+  border-radius: var(--radius-md);
+
+  // display:flex が [hidden] の UA display:none を上書きするため復元（未選択時は消す）。
+  &[hidden] {
+    display: none;
+  }
+}
+
+.c-aip-aspect-callout__label {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--color-text-muted);
+}
+
+.c-aip-aspect-callout__value {
+  font-family: var(--font-family-mono);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+  color: var(--color-text-base);
+}
+
+.c-aip-aspect-callout__hint {
+  flex-basis: 100%;
+  font-size: var(--fs-xs);
+  line-height: var(--lh-base);
+  color: var(--color-text-muted);
+}
+
+// 注記（比率・参考AI・ネガティブ対応AI）
+.c-aip-note {
+  font-size: var(--fs-xs);
+  line-height: var(--lh-base);
+  color: var(--color-text-muted);
+
+  &:empty {
+    display: none;
+  }
+}
+
+// 言語トグル（セグメント型 / aria-pressed 駆動）
+.c-aip-langtoggle {
+  display: inline-flex;
+  overflow: hidden;
+  border: var(--border-width-thin) solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.c-aip-langtoggle__btn {
+  min-block-size: 32px;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-3);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  background-color: transparent;
+  border: 0;
+  transition:
+    color var(--transition-base),
+    background-color var(--transition-base);
+
+  &[aria-pressed="true"] {
+    font-weight: var(--fw-bold);
+    color: var(--color-fixed-white);
+    background-color: var(--color-accent-fixed);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-outline-width) solid var(--color-focus-outline);
+    outline-offset: calc(var(--focus-outline-offset) * -1); // 枠内に収める（overflow: hidden 対策）
+  }
+
+  @include hover {
+    color: var(--color-accent);
+
+    &[aria-pressed="true"] {
+      color: var(--color-fixed-white);
+    }
+  }
+}
+
+// ---- 完成区切り（コア5問完了 §6-1） ----
+.c-aip-done {
+  gap: var(--space-3);
+  padding: var(--space-6);
+  background-color: var(--color-accent-bg);
+  border: var(--border-width-thin) solid var(--color-accent);
+  border-radius: var(--radius-md);
+}
+
+.c-aip-done__title {
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+}
+
+.c-aip-done__lead {
+  font-size: var(--fs-base);
+  line-height: var(--lh-base);
+}
+
+.c-aip-done__note {
+  font-size: var(--fs-xs);
+  color: var(--color-text-muted);
+}
+
+// 「さらに詳しく詰める」オプトイン（深掘り4段のゲート §7-1）
+.c-aip-done__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-block-start: var(--space-2);
+}

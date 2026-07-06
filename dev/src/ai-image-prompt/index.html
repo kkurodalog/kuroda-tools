@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ja">
+  {{> head}}
+
+  <body>
+    {{> header}}
+
+    <main class="l-container">
+      {{> breadcrumb toolName="AI画像プロンプト・ビルダー"}}
+
+      <section class="p-tool-head">
+        {{!-- H1: 03_seo §2-3 のとおり「ツール名＋一言説明」（title とは別の役割分担）。過剰約束禁止＝「近づける・組み立てる」で統一（spec §0-2）。
+        --}}
+        <h1 class="p-tool-head__title">AI画像プロンプト・ビルダー — 自然な写真に近づけるプロンプトを質問で組み立てる</h1>
+        <p class="p-tool-head__lead">
+          質問に答えていくだけで、AI画像生成用のプロンプト（日本語・英語・ネガティブ）を組み立てる無料ツールです。光・質感・構図など、AI臭さを抑えて自然な写真に近づける要素を織り込みます。生成はお使いのAIで行う受け渡し型で、入力した内容は送信しません。
+        </p>
+        {{!-- 参考AI注記（Q4 でリード文下へ移設 / 完成プロンプト直下からは撤去＝重複させない）。 年付き・例示・断定しない確定文言。モデル例と年は
+        dictionary.js の定数1箇所に集約（★D）。描画は JS が data-aip-ai-note に流し込む。 --}}
+        <p class="p-tool-head__ai-note" data-aip-ai-note></p>
+      </section>
+
+      <section class="p-tool-body" aria-label="ツール本体エリア（器）">
+        <div class="c-tool-panel">
+          <div class="c-aip" data-aip-root>
+            <div class="c-aip__grid">
+              {{!-- 左: 質問ステップ（コア5問 / 選択肢は JS が辞書 dictionary.js から生成） --}}
+              <section class="c-aip__questions" aria-label="質問ステップ">
+                {{!-- 横向きステッパー（進捗ナビ / 各ステップは button でジャンプ可・キーボード操作可）。 ステップ項目は JS が steps
+                定義から生成する（深掘り段を足せる設計）。 --}}
+                <nav class="c-aip-stepper" data-aip-stepper aria-label="質問ステップの進捗"></nav>
+                <p class="c-aip-progress" data-aip-progress aria-live="polite"></p>
+                <form class="c-aip-form" data-aip-form novalidate></form>
+                <div class="c-aip-nav">
+                  <button type="button" class="c-aip-btn c-aip-btn--outline" data-aip-prev>前へ</button>
+                  <button type="button" class="c-aip-btn c-aip-btn--primary" data-aip-next>次へ</button>
+                </div>
+              </section>
+
+              {{!-- 右: ライブプレビュー（答えるほど文章が育つ §4-3）＋ 受け渡しUI（メイン=言語トグル駆動1ボタン / ネガティブ=独立コピー §6-3） --}}
+              <aside class="c-aip__preview" aria-label="生成プロンプトのプレビューとコピー">
+                <div class="c-aip-preview">
+                  <div class="c-aip-preview__head">
+                    <p class="c-aip-preview__title">生成プロンプト（ライブ）</p>
+                    {{!-- 出力プロンプト言語のトグル（初期=英語 / UI ラベル自体は日本語のまま §6-2） --}}
+                    <div class="c-aip-langtoggle" role="group" aria-label="出力プロンプトの言語切替">
+                      <button type="button" class="c-aip-langtoggle__btn" data-aip-lang="en" aria-pressed="true">英語</button>
+                      <button type="button" class="c-aip-langtoggle__btn" data-aip-lang="ja" aria-pressed="false">日本語</button>
+                    </div>
+                  </div>
+                  <p class="c-aip-preview__box" data-aip-prompt aria-live="polite"></p>
+                  {{!-- コピーは1ボタンに統合。右上の言語トグルで表示中の言語（日 or 英）をコピーする（言語トグルと役割重複を解消）。 --}}
+                  <div class="c-aip-preview__actions">
+                    <button type="button" class="c-aip-btn c-aip-btn--primary" data-aip-copy="prompt">プロンプトをコピー</button>
+                  </div>
+                  {{!-- ⑨ 比率は本文に入れず値だけ提示（§8）。選んだ比率を目立つコールアウトで明示（本文非出力は維持） --}}
+                  <div class="c-aip-aspect-callout" data-aip-aspect-callout hidden>
+                    <span class="c-aip-aspect-callout__label">アスペクト比</span>
+                    <span class="c-aip-aspect-callout__value" data-aip-aspect-value></span>
+                    <span class="c-aip-aspect-callout__hint">お使いのAIの記法で指定（本文には含めていません）</span>
+                  </div>
+                  <p class="c-aip-note" data-aip-aspect-note></p>
+                  {{!-- 参考AI注記は Q4 でリード文下（p-tool-head__ai-note）へ移設。ここには置かない（重複回避）。 --}}
+                </div>
+
+                {{!-- ネガティブプロンプト（別欄・英語のみ・重み記法なし §5） --}}
+                <div class="c-aip-negative">
+                  <p class="c-aip-preview__title">ネガティブプロンプト</p>
+                  <p class="c-aip-preview__box c-aip-preview__box--negative" data-aip-negative aria-live="polite"></p>
+                  <div class="c-aip-preview__actions">
+                    <button type="button" class="c-aip-btn c-aip-btn--outline" data-aip-copy="negative">ネガティブをコピー</button>
+                  </div>
+                  <p class="c-aip-note" data-aip-negative-note></p>
+                </div>
+              </aside>
+            </div>
+
+            {{!-- コピー成功/失敗のスクリーンリーダ通知（視覚上は非表示） --}}
+            <p class="u-visually-hidden" role="status" data-aip-copy-status></p>
+          </div>
+        </div>
+      </section>
+
+      {{> maker-card makerId="maker-name"}}
+    </main>
+
+    {{> cta ctaId="cta-title"}} {{> footer}} {{!-- モバイルナビ（円形展開型ハンバーガー / 768px 未満で表示） --}} {{> mobile-nav}} {{!--
+    このページ専用エントリー（決定論ビルダー本体 / API・WASM・Worker なし）。 base(/tools/) は Vite が解決する。 --}}
+    <script src="/assets/js/ai-image-prompt.js" type="module"></script>
+
+    {{!-- 構造化データ（JSON-LD）。03_seo §5-2 WebApplication（applicationCategory=DesignApplication は代表確定）＋ §5-3 BreadcrumbList。 すべて絶対
+    URL。BreadcrumbList の最終要素（現在ページ）は item を付けない（schema.org 推奨）。 パンくず表示ラベル（制作者ポートフォリオ / ツール一覧 /
+    AI画像プロンプト・ビルダー）と name を一致させている。 --}}
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "AI画像プロンプト・ビルダー",
+        "url": "https://kurodafolio.com/tools/ai-image-prompt/",
+        "description": "質問に答えるだけでAI画像生成用のプロンプトを組み立てられる無料ツール。光・質感・構図などAI臭さを抑える要素を織り込み、日本語・英語・ネガティブプロンプトを出力します。ブラウザ内で完結し、入力は送信しません。",
+        "applicationCategory": "DesignApplication",
+        "operatingSystem": "Web browser",
+        "browserRequirements": "Requires JavaScript and a modern browser.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "JPY"
+        },
+        "inLanguage": "ja",
+        "isAccessibleForFree": true,
+        "author": {
+          "@type": "Person",
+          "name": "黒田こうすけ",
+          "alternateName": "Kuroda Kosuke",
+          "url": "https://kurodafolio.com",
+          "sameAs": ["https://twitter.com/kurodalog", "https://github.com/kkurodalog", "https://frontend-note.blog"]
+        }
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "制作者ポートフォリオ",
+            "item": "https://kurodafolio.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "ツール一覧",
+            "item": "https://kurodafolio.com/tools/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "AI画像プロンプト・ビルダー"
+          }
+        ]
+      }
+    </script>
+  </body>
+</html>

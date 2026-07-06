@@ -10,7 +10,7 @@
 //     独立ファイル群（layouts/components/projects）はワイルドカード取り込み
 //     （vite-plugin-sass-glob-import / coding-rule §4-3）。
 // =====================================================================
-@use "foundation"; // foundation/_index.scss（base → reset / kiso.css を内包）
+@use "foundation"; // foundation/_index.scss（base → reset。テンプレ由来 CSS パッケージの @import は本番404地雷のため撤去済み＝lessons 観点UU/FF）
 @use "global"; // global/_index.scss（variables → breakpoints → mixins → functions）
 @use "layouts/**";
 @use "components/**";

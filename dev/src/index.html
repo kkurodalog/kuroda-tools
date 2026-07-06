@@ -6,13 +6,7 @@
     {{> header}}
 
     <main class="l-container">
-      <nav class="c-breadcrumb" aria-label="パンくず">
-        <ol class="c-breadcrumb__list">
-          <li><a href="{{ site.home }}">制作者ポートフォリオ</a></li>
-          <li class="c-breadcrumb__sep" aria-hidden="true">›</li>
-          <li><span aria-current="page">ツール一覧</span></li>
-        </ol>
-      </nav>
+      {{!-- パンくず共通 partial（toolName なし＝現在地はツール一覧） --}} {{> breadcrumb}}
 
       <section class="p-hero">
         <h1 class="p-hero__title">フロントエンド制作ツール集</h1>

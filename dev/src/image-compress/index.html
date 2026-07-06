@@ -6,15 +6,7 @@
     {{> header}}
 
     <main class="l-container">
-      <nav class="c-breadcrumb" aria-label="パンくず">
-        <ol class="c-breadcrumb__list">
-          <li><a href="{{ site.home }}">制作者ポートフォリオ</a></li>
-          <li class="c-breadcrumb__sep" aria-hidden="true">›</li>
-          <li><a href="/tools/">ツール一覧</a></li>
-          <li class="c-breadcrumb__sep" aria-hidden="true">›</li>
-          <li><span aria-current="page">画像仕分け圧縮くん</span></li>
-        </ol>
-      </nav>
+      {{!-- パンくず共通 partial（表示・挙動は従来と同一 / JSON-LD の name と一致） --}} {{> breadcrumb toolName="画像仕分け圧縮くん"}}
 
       <section class="p-tool-head">
         {{!-- H1: 03_seo §2-3 のとおり「ツール名＋一言説明」（title とは別の役割分担）。 --}}

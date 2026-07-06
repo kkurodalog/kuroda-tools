@@ -9,5 +9,16 @@
     "categorySlug": "image",
     "status": "published",
     "tags": ["画像圧縮", "webp", "avif"]
+  },
+  {
+    "slug": "ai-image-prompt",
+    "name": "AI画像プロンプト・ビルダー",
+    "tagline": "質問に答えるだけで、自然な写真に近づけるプロンプトを組み立てる。",
+    "description": "段階的な質問に答えるだけで、AI画像生成用のプロンプト（日本語・英語・ネガティブ）を組み立てる受け渡し型ツール。光・質感・構図・不完全さなど、AI臭さを抑える要素を織り込みます。ブラウザ内で完結し、入力は送信しません。",
+    "url": "/tools/ai-image-prompt/",
+    "category": "画像",
+    "categorySlug": "image",
+    "status": "draft",
+    "tags": ["AI画像", "プロンプト", "画像生成"]
   }
 ]

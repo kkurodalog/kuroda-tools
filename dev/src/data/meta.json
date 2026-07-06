@@ -53,6 +53,33 @@
       "twitterSite": "@kurodalog"
     }
   },
+  "/ai-image-prompt/index.html": {
+    "title": "AI画像プロンプトの作り方｜自然な写真に近づける無料ジェネレーター｜kurodafolio",
+    "description": "質問に答えていくだけで、AI画像生成用のプロンプトを組み立てられる無料ツールです。光・質感・構図など、AI臭さを抑えて自然な写真に近づける要素を織り込みます。日本語と英語、ネガティブプロンプトを出力。ブラウザ内で完結します。",
+    "ogImage": "https://kurodafolio.com/tools/ai-image-prompt/ogp.jpg",
+    "isPortalTop": false,
+    "seo": {
+      "canonical": "https://kurodafolio.com/tools/ai-image-prompt/",
+      "robots": "index, follow",
+      "ogType": "website",
+      "ogUrl": "https://kurodafolio.com/tools/ai-image-prompt/",
+      "ogTitle": "AI画像プロンプトの作り方｜自然な写真に近づける無料ジェネレーター｜kurodafolio",
+      "ogDescription": "質問に答えるだけでAI画像生成用のプロンプトを組み立てられる無料ツール。光・質感・構図などAI臭さを抑える要素を織り込み、日本語・英語・ネガティブプロンプトを出力。ブラウザ内で完結します。",
+      "ogImage": "https://kurodafolio.com/tools/ai-image-prompt/ogp.jpg",
+      "ogImageSecureUrl": "https://kurodafolio.com/tools/ai-image-prompt/ogp.jpg",
+      "ogImageWidth": "1200",
+      "ogImageHeight": "630",
+      "ogImageAlt": "AI画像プロンプト・ビルダー — 自然な写真に近づけるプロンプトを質問で組み立てる",
+      "ogSiteName": "kurodafolio",
+      "ogLocale": "ja_JP",
+      "twitterCard": "summary_large_image",
+      "twitterTitle": "AI画像プロンプトの作り方｜自然な写真に近づける無料ジェネレーター｜kurodafolio",
+      "twitterDescription": "質問に答えるだけでAI画像生成用のプロンプトを組み立てられる無料ツール。AI臭さを抑える要素を織り込み、日本語・英語・ネガティブプロンプトを出力。ブラウザ内で完結します。",
+      "twitterImage": "https://kurodafolio.com/tools/ai-image-prompt/ogp.jpg",
+      "twitterCreator": "@kurodalog",
+      "twitterSite": "@kurodalog"
+    }
+  },
   "default": {
     "title": "Frontend Tools｜kurodafolio",
     "description": "フロントエンド制作者向け実用ツール集（kurodafolio.com/tools/）。",

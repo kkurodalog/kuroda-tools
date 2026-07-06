@@ -25,3 +25,21 @@
   font-size: var(--fs-base);
   color: var(--color-text-muted);
 }
+
+// 参考AI注記（Q4 でリード文下へ移設 / リードより小さめ・muted で控えめに）。
+//   年付き・非断定の確定文言。空（JS 未流し込み）時は詰まらないよう非表示。
+.p-tool-head__ai-note {
+  margin-block-start: var(--space-3);
+  font-size: var(--fs-xs);
+  line-height: var(--lh-base);
+  color: var(--color-text-muted);
+
+  &:empty {
+    display: none;
+  }
+}
+
+// 本文＋「※モデル例」を2行で表示（改行はマークアップ＝別 span を block 化して表現）。
+.p-tool-head__ai-note-line {
+  display: block;
+}
